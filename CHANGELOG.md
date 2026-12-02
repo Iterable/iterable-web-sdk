@@ -3,6 +3,8 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
+
+## [2.4.0]
 ### Updates
 - Added the `autoUserUpdate` config option to control the `users/update` call made by `setUserID` and JWT `setEmail`. `'oncePerUser'` sends it once per user per browser until `logout`, and `false` turns it off. The default, `true`, keeps the current behavior (SDK-128).
 - Reject SDK requests cut off by a page navigation in Firefox with an `ECONNABORTED` error, as other browsers already did, instead of resolving them with status 0. This comes with the `axios` bump below (SDK-833).
