@@ -3,6 +3,8 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
+### Fixes
+- Pin the in-app close button painted on the host page in WebKit browsers to the viewport, so it stays on the message when the page scrolls. Safari 27 scroll anchoring scrolls the page on its own when content loads above the viewport, which moved the button away from the message (SDK-894).
 
 ## [2.4.0]
 ### Updates
