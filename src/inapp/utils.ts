@@ -605,6 +605,9 @@ export const setCloseButtonPosition = (
 ) => {
   const iframeRect = iframe.getBoundingClientRect();
 
+  /* iframeRect is viewport-relative, so the button must be too */
+  closeButton.style.position = 'fixed';
+
   const defaultOffset = DEFAULT_CLOSE_BUTTON_OFFSET_PERCENTAGE / 100;
   const defaultTop = defaultOffset * iframeRect.height;
   const defaultSide = defaultOffset * iframeRect.width;
