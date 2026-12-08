@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
+### Fixes
+- Pin the in-app close button that WebKit browsers paint on the host page to the viewport, so it stays on the message when the page is scrolled before or while the message is open (SDK-894).
+- In WebKit browsers, paint the close button once a top right or bottom right message finishes sliding in, and keep it on the message on right-to-left pages (SDK-894).
+- Remove the close button and the invisible dismiss layer from the host page however a message is dismissed, including with Escape or a dismiss link. A leftover layer could catch a later click on the page, track another close for the old message, and skip the next queued message (SDK-894).
 
 ## [2.4.0]
 ### Updates

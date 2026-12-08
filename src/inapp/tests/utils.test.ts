@@ -16,6 +16,7 @@ import {
   paintIFrame,
   paintOverlay,
   preloadImages,
+  setCloseButtonPosition,
   sortInAppMessages,
   trackMessagesDelivered
 } from '../utils';
@@ -1063,6 +1064,51 @@ describe('Utils', () => {
       expect(rightButton.style.right).toBe('20px');
       expect(rightButton.style.left).toBe('');
       expect(rightButton.innerHTML).toBe('');
+    });
+
+    it('should pin the close button to the viewport next to the iframe', () => {
+      const iframe = document.createElement('iframe');
+      jest.spyOn(iframe, 'getBoundingClientRect').mockReturnValue({
+        top: 100,
+        left: 50,
+        right: 450,
+        bottom: 400,
+        width: 400,
+        height: 300
+      } as DOMRect);
+
+      const leftButton = generateCloseButton(
+        'left-button',
+        document,
+        CloseButtonPosition.TopLeft,
+        'blue',
+        20
+      );
+      setCloseButtonPosition(iframe, leftButton, CloseButtonPosition.TopLeft);
+
+      expect(leftButton.style.position).toBe('fixed');
+      expect(leftButton.style.top).toBe('112px');
+      expect(leftButton.style.left).toBe('66px');
+
+      const rightButton = generateCloseButton(
+        'right-button',
+        document,
+        CloseButtonPosition.TopRight,
+        'blue',
+        20
+      );
+      setCloseButtonPosition(
+        iframe,
+        rightButton,
+        CloseButtonPosition.TopRight,
+        '10px',
+        '10px'
+      );
+
+      expect(rightButton.style.position).toBe('fixed');
+      expect(rightButton.style.top).toBe('calc(100px + 10px)');
+      expect(rightButton.style.left).toBe('calc(430px - 10px)');
+      expect(rightButton.style.right).toBe('');
     });
   });
 });
