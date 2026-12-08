@@ -1108,6 +1108,7 @@ describe('Utils', () => {
       expect(rightButton.style.position).toBe('fixed');
       expect(rightButton.style.top).toBe('calc(100px + 10px)');
       expect(rightButton.style.left).toBe('calc(430px - 10px)');
+      expect(rightButton.style.right).toBe('');
     });
   });
 });

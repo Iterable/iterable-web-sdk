@@ -21,12 +21,13 @@ const PAGE = `<!doctype html>
 </head>
 <body>
   <script>
-    window.show = () => {
+    window.show = (options = {}) => {
       const sdk = window['@iterable/web-sdk'];
       const { triggerDisplayMessages } = sdk.getInAppMessages(
         {
           count: 1,
           packageName: 'webkit-regression',
+          rightOffset: options.rightOffset,
           closeButton: {
             position: 'top-right',
             color: '#000',
@@ -50,9 +51,9 @@ const PAGE = `<!doctype html>
             html: '<div style="padding:24px;background:#fff">Hello</div>',
             inAppDisplaySettings: {
               bgColor: { hex: '#000000', alpha: 0.5 },
-              shouldAnimate: false
+              shouldAnimate: !!options.shouldAnimate
             },
-            webInAppDisplaySettings: { position: 'Center' }
+            webInAppDisplaySettings: { position: options.position || 'Center' }
           }
         }
       ]);
@@ -96,7 +97,17 @@ test.afterAll(async () => {
   });
 });
 
-const openMessage = async (page: Page, beforeShow?: () => void) => {
+type ShowOptions = {
+  position?: string;
+  shouldAnimate?: boolean;
+  rightOffset?: string;
+};
+
+const openMessage = async (
+  page: Page,
+  beforeShow?: () => void,
+  options: ShowOptions = {}
+) => {
   await page.route('**/*', (route) => {
     const { hostname } = new URL(route.request().url());
     if (hostname === '127.0.0.1' || hostname === 'localhost') {
@@ -107,8 +118,12 @@ const openMessage = async (page: Page, beforeShow?: () => void) => {
   });
   await page.goto(baseURL);
   if (beforeShow) await page.evaluate(beforeShow);
-  await page.evaluate(() =>
-    (window as unknown as { show: () => Promise<void> }).show()
+  await page.evaluate(
+    (showOptions) =>
+      (window as unknown as { show: (o: ShowOptions) => Promise<void> }).show(
+        showOptions
+      ),
+    options
   );
 };
 
@@ -161,6 +176,65 @@ test('Chrome on iOS keeps the SDK close button on the message when the page scro
 
   await page.evaluate(() => window.scrollBy(0, 600));
   await expect.poll(buttonOffset).toEqual(opened);
+});
+
+const closeButtonIsOnMessage = (page: Page) =>
+  page.evaluate(() => {
+    const button = document
+      .getElementById('close-x-button')
+      ?.getBoundingClientRect();
+    const iframe = document
+      .getElementById('iterable-iframe')
+      ?.getBoundingClientRect();
+    if (!button || !iframe) return false;
+    return (
+      button.left >= iframe.left &&
+      button.right <= iframe.right &&
+      button.top >= iframe.top &&
+      button.bottom <= iframe.bottom
+    );
+  });
+
+test('Chrome on iOS paints the SDK close button on a message that slides in', async ({
+  page
+}) => {
+  await openMessage(page, undefined, {
+    position: 'TopRight',
+    shouldAnimate: true
+  });
+
+  await expect(page.locator('#close-x-button')).toHaveCount(1);
+  expect(await closeButtonIsOnMessage(page)).toBe(true);
+});
+
+test('Chrome on iOS paints the SDK close button on the message on an RTL page', async ({
+  page
+}) => {
+  /* wide enough that the message is not full width */
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openMessage(
+    page,
+    () => {
+      document.documentElement.dir = 'rtl';
+    },
+    { position: 'TopRight', rightOffset: '200px' }
+  );
+
+  await expect(page.locator('#close-x-button')).toHaveCount(1);
+  expect(await closeButtonIsOnMessage(page)).toBe(true);
+});
+
+test('Chrome on iOS removes the SDK close button when Escape dismisses the message', async ({
+  page
+}) => {
+  await openMessage(page);
+  await expect(page.locator('#close-x-button')).toHaveCount(1);
+
+  await page.keyboard.press('Escape');
+
+  await expect(page.locator('#iterable-iframe')).toHaveCount(0);
+  await expect(page.locator('#close-x-button')).toHaveCount(0);
+  await expect(page.locator('#absolute-dismiss-button')).toHaveCount(0);
 });
 
 test('Chromium keeps the SDK close button inside the iframe', async ({

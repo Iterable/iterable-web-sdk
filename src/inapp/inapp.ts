@@ -127,10 +127,15 @@ export function getInAppMessages(
           shouldAnimate
         );
 
+        const hostTeardowns: (() => void)[] = [];
+
         const dismissMessage = (
           activeIframe: HTMLIFrameElement,
           url?: string
         ) => {
+          /* the dismiss layer and the WebKit close button outlive the iframe */
+          hostTeardowns.splice(0).forEach((teardown) => teardown());
+
           if (activeMessage?.content?.inAppDisplaySettings?.shouldAnimate) {
             activeIframe.className =
               messagePosition === 'Center' || messagePosition === 'Full'
@@ -315,7 +320,6 @@ export function getInAppMessages(
           if (!payload.closeButton?.isRequiredToDismissMessage || isSafari) {
             overlay.addEventListener('click', () => {
               dismissMessage(activeIframe);
-              document.getElementById(CLOSE_X_BUTTON_ID)?.remove();
               document.removeEventListener('keydown', handleDocumentEscPress);
               if (activeIframeDocument) {
                 activeIframeDocument.removeEventListener(
@@ -354,17 +358,10 @@ export function getInAppMessages(
                 );
               }
               global.removeEventListener('resize', throttledResize);
-
-              const closeXButtonElement =
-                document.getElementById(CLOSE_X_BUTTON_ID);
-              const absoluteDismissButtonElement = document.getElementById(
-                ABSOLUTE_DISMISS_BUTTON_ID
-              );
-              closeXButtonElement?.remove();
-              absoluteDismissButtonElement?.remove();
             };
             absoluteDismissButton.addEventListener('click', triggerClose);
             document.body.appendChild(absoluteDismissButton);
+            hostTeardowns.push(() => absoluteDismissButton.remove());
 
             /**
              * Here we paint an optional close button if the user provided configuration
@@ -405,15 +402,50 @@ export function getInAppMessages(
                  * Due to DOM manipulations made in other timeouts when painting the iframe,
                  * getBoundingClientRect() will not work unless it waits for those manipulations
                  * to complete. Setting a trivial timeout here to account for this.
+                 *
+                 * getBoundingClientRect() also includes the slide-in transform, so a sliding
+                 * message waits for the animation to end, with a timeout in case it never does.
                  */
-                setTimeout(() => {
+                const slidesIn =
+                  shouldAnimate &&
+                  (messagePosition === 'TopRight' ||
+                    messagePosition === 'BottomRight');
+                let paintTimer: ReturnType<typeof setTimeout> | undefined;
+                const paintCloseButton = () => {
+                  clearTimeout(paintTimer);
+                  activeIframe.removeEventListener(
+                    'animationend',
+                    paintCloseButton
+                  );
                   setPosition();
                   document.body.appendChild(closeXButton);
-                }, 100);
+                };
+                paintTimer = setTimeout(
+                  paintCloseButton,
+                  slidesIn
+                    ? 200 + (payload.animationDuration ?? ANIMATION_DURATION)
+                    : 100
+                );
+                if (slidesIn) {
+                  activeIframe.addEventListener(
+                    'animationend',
+                    paintCloseButton
+                  );
+                }
 
                 const repositionCloseButton = () =>
                   messagePosition !== 'Full' ? setPosition() : null;
                 global.addEventListener('resize', repositionCloseButton);
+
+                hostTeardowns.push(() => {
+                  clearTimeout(paintTimer);
+                  activeIframe.removeEventListener(
+                    'animationend',
+                    paintCloseButton
+                  );
+                  global.removeEventListener('resize', repositionCloseButton);
+                  closeXButton.remove();
+                });
               } else {
                 activeIframeDocument?.body.appendChild(closeXButton);
               }

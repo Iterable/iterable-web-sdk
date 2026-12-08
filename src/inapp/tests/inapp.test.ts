@@ -504,6 +504,12 @@ describe('getInAppMessages', () => {
           .querySelector('[data-test-overlay]')
           ?.dispatchEvent(new MouseEvent('click'));
         expect(document.getElementById('iterable-iframe')).toBeNull();
+        expect(document.getElementById(CLOSE_X_BUTTON_ID)).toBeNull();
+        expect(document.getElementById(ABSOLUTE_DISMISS_BUTTON_ID)).toBeNull();
+
+        const rectSpy = jest.spyOn(frame, 'getBoundingClientRect');
+        global.dispatchEvent(new Event('resize'));
+        expect(rectSpy).not.toHaveBeenCalled();
       } finally {
         restorers.forEach((restore) => restore());
         HTMLElement.prototype.appendChild = originalAppend;
@@ -561,9 +567,7 @@ describe('getInAppMessages', () => {
       pauseMessageStream();
       jest.advanceTimersByTime(32000);
 
-      expect(document.body.innerHTML).toBe(
-        '<button id="absolute-dismiss-button" style="background: none; padding: 0px; cursor: unset; outline: inherit; height: 100vh; width: 100vw; position: fixed; top: 0px; left: 0px; z-index: -1;" tabindex="-1"></button>'
-      );
+      expect(document.body.innerHTML).toBe('');
     });
 
     it('should paint next message to DOM if resumed', async () => {

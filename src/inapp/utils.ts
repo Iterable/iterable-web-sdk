@@ -607,6 +607,8 @@ export const setCloseButtonPosition = (
 
   /* iframeRect is viewport-relative, so the button must be too */
   closeButton.style.position = 'fixed';
+  /* left alone decides placement, an RTL page would otherwise honor right */
+  closeButton.style.removeProperty('right');
 
   const defaultOffset = DEFAULT_CLOSE_BUTTON_OFFSET_PERCENTAGE / 100;
   const defaultTop = defaultOffset * iframeRect.height;
