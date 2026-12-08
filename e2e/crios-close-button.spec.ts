@@ -250,6 +250,12 @@ test('Chromium keeps the SDK close button inside the iframe', async ({
   await expect(parentButton).toHaveCount(0);
   await expect(frameButton).toHaveCount(1);
 
+  /*
+    The iframe starts as a 1px placeholder and the SDK sets its final size
+    and z-index together. A click the overlay intercepts before that never
+    recovers in Playwright, so wait for the layout first.
+  */
+  await expect(page.locator('#iterable-iframe')).toHaveCSS('z-index', '9999');
   await frameButton.click();
   await expect(page.locator('#iterable-iframe')).toHaveCount(0);
 });
