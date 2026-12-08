@@ -96,7 +96,7 @@ test.afterAll(async () => {
   });
 });
 
-const openMessage = async (page: Page) => {
+const openMessage = async (page: Page, beforeShow?: () => void) => {
   await page.route('**/*', (route) => {
     const { hostname } = new URL(route.request().url());
     if (hostname === '127.0.0.1' || hostname === 'localhost') {
@@ -106,6 +106,7 @@ const openMessage = async (page: Page) => {
     route.abort();
   });
   await page.goto(baseURL);
+  if (beforeShow) await page.evaluate(beforeShow);
   await page.evaluate(() =>
     (window as unknown as { show: () => Promise<void> }).show()
   );
@@ -126,6 +127,40 @@ test('Chrome on iOS paints the SDK close button on the parent page', async ({
 
   await parentButton.click();
   await expect(page.locator('#iterable-iframe')).toHaveCount(0);
+});
+
+test('Chrome on iOS keeps the SDK close button on the message when the page scrolls', async ({
+  page
+}) => {
+  await openMessage(page, () => {
+    const filler = document.createElement('div');
+    filler.style.height = '4000px';
+    document.body.appendChild(filler);
+    window.scrollTo(0, 800);
+  });
+
+  await expect(page.locator('#close-x-button')).toHaveCount(1);
+  /* let the iframe finish resizing to its content before measuring */
+  await page.waitForTimeout(300);
+
+  const buttonOffset = () =>
+    page.evaluate(() => {
+      const button = document.getElementById('close-x-button');
+      const iframe = document.getElementById('iterable-iframe');
+      if (!button || !iframe) return null;
+      const buttonRect = button.getBoundingClientRect();
+      const iframeRect = iframe.getBoundingClientRect();
+      return {
+        top: Math.round(buttonRect.top - iframeRect.top),
+        left: Math.round(buttonRect.left - iframeRect.left)
+      };
+    });
+
+  const opened = await buttonOffset();
+  expect(opened?.top).toBeGreaterThanOrEqual(0);
+
+  await page.evaluate(() => window.scrollBy(0, 600));
+  await expect.poll(buttonOffset).toEqual(opened);
 });
 
 test('Chromium keeps the SDK close button inside the iframe', async ({
